@@ -39,6 +39,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Test
+        run: npm run test
+
       # lib/firebase.ts throws when config is missing, and `next build`
       # pre-renders pages, so the build needs *some* value for each variable.
       # These are deliberately fake: CI only checks that the code compiles and
