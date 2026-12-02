@@ -12,6 +12,11 @@ interface TapToCorrectProps {
  * bounding box, using the same viewBox-matched-to-image-pixels approach
  * as BoundingBoxOverlay from the OCR sprint, so a tap always lands on the
  * correct word regardless of display size.
+ *
+ * Keyboard focus: the app-wide :focus-visible rule draws a CSS ring, and CSS
+ * rings do not render on SVG shapes -- so before this fix a keyboard user
+ * could Tab onto a word and see nothing. We draw the focus indicator as an
+ * SVG stroke instead (focus-visible:stroke-accent).
  */
 function TapToCorrect({ blocks, imageWidth, imageHeight, onSelectBlock }: TapToCorrectProps) {
   if (blocks.length === 0 || imageWidth === 0) return null;
@@ -25,8 +30,11 @@ function TapToCorrect({ blocks, imageWidth, imageHeight, onSelectBlock }: TapToC
           y={block.position.y}
           width={block.position.width}
           height={block.position.height}
+          rx={3}
           fill="transparent"
-          className="cursor-pointer hover:fill-blue-500/10"
+          stroke="transparent"
+          strokeWidth={4}
+          className="cursor-pointer outline-none hover:fill-accent/10 focus-visible:fill-accent/10 focus-visible:stroke-accent"
           role="button"
           tabIndex={0}
           aria-label={`Correct "${block.text}"`}

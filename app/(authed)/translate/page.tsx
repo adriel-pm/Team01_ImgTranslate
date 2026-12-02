@@ -209,7 +209,11 @@ function TranslatePage() {
       const isTyping = ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName);
       if (isTyping) return;
 
-      if (event.code === "Space" && selectedFile && imageUrl && !isExtracting) {
+      // Space also activates buttons and links (and our tap-to-correct words).
+      // If focus is on one, let it do its normal job instead of starting an extract.
+      const isOnControl = target.closest("a, button, [role='button']") !== null;
+
+      if (event.code === "Space" && !isOnControl && selectedFile && imageUrl && !isExtracting) {
         event.preventDefault();
         handleExtract();
       } else if (event.key === "Escape") {
@@ -227,7 +231,7 @@ function TranslatePage() {
   }, [selectedFile, imageUrl, isExtracting, translationResult, ocrResult, sceneResult]);
 
   return (
-    <main id="main" className="mx-auto max-w-2xl px-6 py-16">
+    <div>
       <h1 className="text-2xl font-semibold tracking-tight text-ink">Translate</h1>
       <p className="mt-2 text-[15px] text-muted">
         Upload a photo, take one with your camera, or paste one from your clipboard. Press Space to
@@ -302,7 +306,7 @@ function TranslatePage() {
       {mode !== "text-only" && <ObjectDescription result={sceneResult} />}
 
       <LiveAnnouncer message={announcement} />
-    </main>
+    </div>
   );
 }
 

@@ -41,6 +41,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Colours the browser's address bar / status bar on phones to match the page
+  // (the paper token), so the installed PWA doesn't have a white strip on top.
+  themeColor: "#11161F",
   // Deliberately NOT setting maximumScale or userScalable. Blocking pinch-zoom
   // is a WCAG failure and one of the most common accessibility bugs in mobile
   // web apps. Low-vision users need to be able to zoom.

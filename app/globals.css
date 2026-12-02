@@ -11,6 +11,10 @@
     /* Anchor links and programmatic scrolling animate, unless the user has
        asked their OS for reduced motion (handled below). */
     scroll-behavior: smooth;
+    /* The app is dark-only. This tells the browser to draw its own controls
+       (scrollbars, the native file picker, form fields, autofill) in dark too,
+       instead of leaving bright-white pieces on a dark page. */
+    color-scheme: dark;
   }
 
   body {
@@ -42,6 +46,19 @@
 }
 
 @layer components {
+  /* Faint dot grid + soft blue glow at the top of the page, fading out toward
+     the bottom. Used by components/layout/Backdrop.tsx. Colours are the ink
+     (#E7EAF0) and accent (#8DB0FF) tokens at very low opacity, so text on top
+     keeps its full contrast. */
+  .bg-dots {
+    background-image:
+      radial-gradient(ellipse 60% 55% at 50% 0%, rgb(141 176 255 / 0.1), transparent 70%),
+      radial-gradient(rgb(231 234 240 / 0.07) 1px, transparent 1px);
+    background-size: auto, 24px 24px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 100%);
+  }
+
   /* Visually hidden, but still read by screen readers. Used for the
      "Skip to main content" link and for labels that are obvious visually
      but meaningless to a screen reader without text. */
