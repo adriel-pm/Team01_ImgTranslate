@@ -1,28 +1,38 @@
 "use client";
 
+import ViewfinderFrame from "@/components/landing/ViewfinderFrame";
 import LinkButton from "@/components/ui/LinkButton";
 import useAuth from "@/hooks/useAuth";
 
+/**
+ * History. Runs inside AppShell, which supplies the <main> and the padding,
+ * so this returns a plain <div> (a second <main> would be invalid HTML).
+ *
+ * Saving translations to Firestore is not built yet, so for signed-in users
+ * this is an empty state whose job is to send them somewhere useful: the
+ * "Start translating" button.
+ */
 function HistoryPage() {
   const { user } = useAuth();
 
   return (
-    <main id="main" className="mx-auto max-w-2xl px-6 py-16">
+    <div>
       <h1 className="text-2xl font-semibold tracking-tight text-ink">History</h1>
 
-      {user?.isGuest ? (
-        <p className="mt-2 max-w-prose text-[15px] text-muted">
-          Guest sessions don&apos;t save history. Create an account to keep your translations across
-          visits.
+      <ViewfinderFrame className="mt-6 px-6 py-9 sm:px-9">
+        <p className="max-w-prose text-[15px] leading-relaxed text-muted">
+          {user?.isGuest
+            ? "Guest sessions don't save history. Create an account to keep your translations across visits."
+            : "Nothing saved yet. Translations you save will appear here."}
         </p>
-      ) : (
-        <p className="mt-2 max-w-prose text-[15px] text-muted">No translations yet.</p>
-      )}
 
-      <div className="mt-6 max-w-xs">
-        <LinkButton href="/translate">Start translating</LinkButton>
-      </div>
-    </main>
+        <div className="mt-6 max-w-xs">
+          <LinkButton href="/translate" fullWidth>
+            Start translating
+          </LinkButton>
+        </div>
+      </ViewfinderFrame>
+    </div>
   );
 }
 

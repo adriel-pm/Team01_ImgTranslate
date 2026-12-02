@@ -21,7 +21,7 @@ function SettingsPage() {
   }, [user]);
 
   return (
-    <main id="main" className="mx-auto max-w-2xl px-6 py-16">
+    <div>
       <h1 className="text-2xl font-semibold tracking-tight text-ink">
         Settings
       </h1>
@@ -53,7 +53,7 @@ function SettingsPage() {
       </section>
 
       <ImageRetentionSetting />
-    </main>
+    </div>
   );
 }
 
