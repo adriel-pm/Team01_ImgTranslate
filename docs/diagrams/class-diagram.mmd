@@ -1,0 +1,95 @@
+classDiagram
+  direction LR
+  class ImageInput {
+    <<abstract>>
+    #emptyMessage() string
+    #successAnnouncement(file) string
+    +accept(file) ImageInputResult
+  }
+  class FileImageInput
+  class CameraImageInput {
+    +accept(file) ImageInputResult
+  }
+  class ClipboardImageInput
+  ImageInput <|-- FileImageInput
+  ImageInput <|-- CameraImageInput
+  ImageInput <|-- ClipboardImageInput
+
+  class OCREngine {
+    <<api/ocr + lib/ocr.ts>>
+    +extractText(imageUrl) OCRResultWithRegions
+  }
+  class TranslationService {
+    <<api/translate + lib/translate.ts>>
+    +translateOcrResult(ocr, target) TranslationResult
+  }
+  class CorrectionManager {
+    <<lib/correction.ts>>
+    +retranslateSegment(result, blockIndex, text) TranslationResult
+  }
+  class SceneDescriber {
+    <<api/identify + lib/identify.ts>>
+    +identifyScene(imageUrl, lang) SceneDescription
+  }
+  class ImageTextReplacer {
+    <<lib/imageTextReplacer.ts>>
+    +replaceTextInImage(img, regions, translations) Canvas
+  }
+  class Voice {
+    <<api/speak + hooks/useVoice.ts>>
+    +speak(text, lang)
+    +stop()
+  }
+
+  class OCRResult {
+    +rawText: string
+    +detectedLanguage: string
+    +overallConfidence: number
+  }
+  class TextBlock {
+    +text: string
+    +confidence: number
+    +blockIndex: number
+  }
+  class BoundingBox {
+    +x, y, width, height: number
+  }
+  class TextRegion {
+    +text: string
+    +angle: number
+    +vertical: boolean
+  }
+  class TranslationResult {
+    +originalText: string
+    +translatedText: string
+    +sourceLanguage: string
+    +targetLanguage: string
+  }
+  class SegmentResult {
+    +blockIndex: number
+    +originalText: string
+    +translatedText: string
+  }
+  class EditRecord {
+    +blockIndex: number
+    +previousOriginalText: string
+    +previousTranslatedText: string
+  }
+  class UserPreferences {
+    +defaultTargetLang: string
+    +mode: auto | text-only | objects-only
+    +autoDeleteImages: boolean
+    +voiceFirstEnabled: boolean
+  }
+
+  OCRResult *-- "many" TextBlock
+  OCRResult *-- "many" TextRegion
+  TextBlock *-- "1" BoundingBox
+  TextRegion *-- "many" BoundingBox : glyphs
+  TranslationResult *-- "many" SegmentResult
+  CorrectionManager ..> EditRecord : undo history (kept by the page)
+  OCREngine ..> OCRResult : creates
+  TranslationService ..> TranslationResult : creates
+  CorrectionManager ..> TranslationService : one segment
+  ImageTextReplacer ..> TextRegion : uses
+  ImageInput ..> OCREngine : valid image

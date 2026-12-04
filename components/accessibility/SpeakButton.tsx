@@ -1,6 +1,6 @@
 "use client";
 
-import useTTS from "@/hooks/useTTS";
+import useVoice from "@/hooks/useVoice";
 import Button from "@/components/ui/Button";
 
 interface SpeakButtonProps {
@@ -10,7 +10,8 @@ interface SpeakButtonProps {
 }
 
 function SpeakButton({ text, lang = "en-US", label = "Read aloud" }: SpeakButtonProps) {
-  const { speak, stop, isSpeaking } = useTTS();
+  // useVoice: a natural Google voice, with the browser's voice as a fallback.
+  const { speak, stop, isSpeaking } = useVoice();
 
   if (!text.trim()) return null;
 

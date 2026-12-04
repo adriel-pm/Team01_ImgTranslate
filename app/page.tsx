@@ -48,11 +48,17 @@ function LandingPage() {
 
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
         <p className="text-[15px] font-semibold tracking-tight text-ink">ImgTranslate</p>
-        {!loading && (
-          <LinkButton href={user ? "/home" : "/login"} variant="ghost">
-            {user ? "Open app" : "Log in"}
+        <div className="flex items-center gap-1">
+          {/* The CIS 453 design next to what we built (public page). */}
+          <LinkButton href="/diagrams" variant="ghost">
+            Diagrams
           </LinkButton>
-        )}
+          {!loading && (
+            <LinkButton href={user ? "/home" : "/login"} variant="ghost">
+              {user ? "Open app" : "Log in"}
+            </LinkButton>
+          )}
+        </div>
       </header>
 
       <main id="main" className="mx-auto max-w-5xl px-6 pb-8">

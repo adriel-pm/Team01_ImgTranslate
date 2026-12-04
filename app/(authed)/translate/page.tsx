@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import ImageInputTabs from "@/components/input/ImageInputTabs";
+import ImageDropZone from "@/components/input/ImageDropZone";
 import ImagePreview from "@/components/input/ImagePreview";
 import ModeToggle from "@/components/input/ModeToggle";
 import LanguagePicker from "@/components/input/LanguagePicker";
@@ -10,6 +11,7 @@ import OCRResultDisplay from "@/components/output/OCRResult";
 import BoundingBoxOverlay from "@/components/output/BoundingBoxOverlay";
 import ObjectDescription from "@/components/output/ObjectDescription";
 import TranslationResultDisplay from "@/components/output/TranslationResult";
+import TranslatedImage from "@/components/output/TranslatedImage";
 import TapToCorrect from "@/components/correction/TapToCorrect";
 import InlineEditor from "@/components/correction/InlineEditor";
 import UndoButton from "@/components/correction/UndoButton";
@@ -22,20 +24,23 @@ import { retranslateSegment } from "@/lib/correction";
 import { uploadImage } from "@/lib/storage";
 import { getUserProfile } from "@/lib/firestore";
 import useAuth from "@/hooks/useAuth";
-import useTTS from "@/hooks/useTTS";
+import useVoice from "@/hooks/useVoice";
 
-import type { EditRecord, OCRResult, SceneDescription, TextBlock, TranslationResult, UserPreferences } from "@/lib/types";
+import type { OCRResultWithRegions } from "@/lib/textRegions";
+import type { EditRecord, SceneDescription, TextBlock, TranslationResult, UserPreferences } from "@/lib/types";
 
 function TranslatePage() {
   const { user } = useAuth();
-  const { speak, stop } = useTTS();
+  const { speak, stop } = useVoice();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageDims, setImageDims] = useState({ width: 0, height: 0 });
   const [mode, setMode] = useState<UserPreferences["mode"]>("auto");
   const [targetLanguage, setTargetLanguage] = useState("en");
-  const [ocrResult, setOcrResult] = useState<OCRResult | null>(null);
+  const [ocrResult, setOcrResult] = useState<OCRResultWithRegions | null>(null);
   const [translationResult, setTranslationResult] = useState<TranslationResult | null>(null);
+  // One translation per paragraph region, for the translated copy of the image.
+  const [regionTranslations, setRegionTranslations] = useState<string[]>([]);
   const [sceneResult, setSceneResult] = useState<SceneDescription | null>(null);
   const [isExtracting, setIsExtracting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +75,7 @@ function TranslatePage() {
     setSelectedFile(file);
     setOcrResult(null);
     setTranslationResult(null);
+    setRegionTranslations([]);
     setSceneResult(null);
     setError(null);
     setEditHistory([]);
@@ -91,6 +97,7 @@ function TranslatePage() {
     setError(null);
     setOcrResult(null);
     setTranslationResult(null);
+    setRegionTranslations([]);
     setSceneResult(null);
     setEditHistory([]);
     setAnnouncement("Processing image");
@@ -100,7 +107,7 @@ function TranslatePage() {
 
     const [ocrOutcome, sceneOutcome] = await Promise.allSettled([runOcr, runScene]);
 
-    let ocr: OCRResult | null = null;
+    let ocr: OCRResultWithRegions | null = null;
     if (ocrOutcome.status === "fulfilled") {
       ocr = ocrOutcome.value;
       setOcrResult(ocr);
@@ -126,8 +133,9 @@ function TranslatePage() {
 
     if (ocr && ocr.rawText.trim() && mode !== "objects-only") {
       try {
-        const translation = await translateOcrResult(ocr, targetLanguage);
+        const { regionTranslations: perRegion, ...translation } = await translateOcrResult(ocr, targetLanguage);
         setTranslationResult(translation);
+        setRegionTranslations(perRegion ?? []);
       } catch (translateError) {
         setError((prev) => prev ?? (translateError instanceof Error ? translateError.message : "Couldn't translate the extracted text."));
       }
@@ -142,6 +150,7 @@ function TranslatePage() {
     setImageUrl(null);
     setOcrResult(null);
     setTranslationResult(null);
+    setRegionTranslations([]);
     setSceneResult(null);
     setError(null);
     setEditHistory([]);
@@ -230,6 +239,10 @@ function TranslatePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFile, imageUrl, isExtracting, translationResult, ocrResult, sceneResult]);
 
+  // Show the translated copy of the photo once there is something to put in it.
+  const showTranslatedImage =
+    !!selectedFile && mode !== "objects-only" && regionTranslations.length > 0 && (ocrResult?.regions?.length ?? 0) > 0;
+
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight text-ink">Translate</h1>
@@ -244,21 +257,44 @@ function TranslatePage() {
       </div>
 
       <div className="mt-8">
-        <ImageInputTabs onImageSelected={handleImageSelected} />
-        <div className="relative">
-          <ImagePreview file={selectedFile} onRemove={handleRemove} />
-          {selectedFile && mode !== "objects-only" && (
-            <>
-              <BoundingBoxOverlay blocks={ocrResult?.blocks ?? []} imageWidth={imageDims.width} imageHeight={imageDims.height} />
-              {translationResult && (
-                <TapToCorrect
-                  blocks={ocrResult?.blocks ?? []}
-                  imageWidth={imageDims.width}
-                  imageHeight={imageDims.height}
-                  onSelectBlock={setSelectedBlock}
-                />
+        {/* Drag a file onto the tabs, or use them as before. */}
+        <ImageDropZone onImageSelected={handleImageSelected}>
+          <ImageInputTabs onImageSelected={handleImageSelected} />
+        </ImageDropZone>
+
+        {/* Original on the left; once translated, the photo with its text
+            replaced on the right (stacked on phones). */}
+        <div className={showTranslatedImage ? "grid gap-4 md:grid-cols-2" : ""}>
+          <div>
+            {showTranslatedImage && <p className="-mb-4 mt-6 text-sm font-medium text-muted">Original</p>}
+            {/* The overlays are children of ImagePreview so they cover the image
+                only, not the "Remove image" link under it. */}
+            <ImagePreview file={selectedFile} onRemove={handleRemove}>
+              {mode !== "objects-only" && (
+                <>
+                  <BoundingBoxOverlay blocks={ocrResult?.blocks ?? []} imageWidth={imageDims.width} imageHeight={imageDims.height} />
+                  {translationResult && (
+                    <TapToCorrect
+                      blocks={ocrResult?.blocks ?? []}
+                      imageWidth={imageDims.width}
+                      imageHeight={imageDims.height}
+                      onSelectBlock={setSelectedBlock}
+                    />
+                  )}
+                </>
               )}
-            </>
+            </ImagePreview>
+          </div>
+          {showTranslatedImage && (
+            <div>
+              <p className="-mb-4 mt-6 text-sm font-medium text-muted">Translated</p>
+              <TranslatedImage
+                file={selectedFile}
+                regions={ocrResult?.regions ?? []}
+                translations={regionTranslations}
+                targetLanguage={translationResult?.targetLanguage ?? targetLanguage}
+              />
+            </div>
           )}
         </div>
       </div>

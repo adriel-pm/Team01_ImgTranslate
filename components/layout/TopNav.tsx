@@ -19,6 +19,7 @@ const links = [
   { href: "/translate", label: "Translate" },
   { href: "/history", label: "History" },
   { href: "/settings", label: "Settings" },
+  { href: "/diagrams", label: "Diagrams" },
 ];
 
 function TopNav() {

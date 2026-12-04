@@ -1,0 +1,25 @@
+flowchart TB
+  S((Start)) --> C{Choose input}
+  C -->|Upload / drag and drop| A[FileImageInput.accept]
+  C -->|Camera| B[CameraImageInput.accept<br/>rejects empty capture]
+  C -->|Paste| P[ClipboardImageInput.accept]
+  A & B & P --> V{Image type OK<br/>and under 10 MB?}
+  V -->|No| E1[Show what to do instead] --> X1((End))
+  V -->|Yes| U[Upload to Firebase Storage<br/>auto-delete after 7 days by default]
+  U --> X[User presses Extract or Space]
+  X --> M{Mode}
+  M -->|Auto| F[[Run OCR and scene description<br/>at the same time]]
+  M -->|Text only| O
+  M -->|Objects only| G
+  F --> O[POST /api/ocr<br/>Google Cloud Vision]
+  F --> G[POST /api/identify<br/>Gemini]
+  O --> T{Text found?}
+  T -->|No| E2[Message: no text found]
+  T -->|Yes| W[Draw a box on every word<br/>words under 0.6 confidence in red]
+  W --> TR[Send words and paragraphs<br/>to translation]
+  G --> D[Show scene description<br/>with Read aloud]
+  O -.->|fails| K[Show the other result<br/>and say which part failed]
+  G -.->|fails| K
+  TR --> X2((End))
+  D --> X2
+  E2 --> X2

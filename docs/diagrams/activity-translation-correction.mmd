@@ -1,0 +1,19 @@
+flowchart TB
+  S((Start)) --> L{Source language<br/>same as target?}
+  L -->|Yes| ID[Skip the API call,<br/>show the text as is]
+  L -->|No| Q[POST /api/translate<br/>full text + every word + every paragraph<br/>in batches of 100]
+  Q -->|API fails| F[Keep the extracted text,<br/>show a retry message]
+  Q --> D[Show original and translation side by side<br/>Detected: JA → EN]
+  D --> IMG[Show the photo with its text replaced<br/>next to the original]
+  D --> R{Wrong word?}
+  R -->|No| E((End))
+  R -->|Yes| T[Tap or Tab to the word on the photo]
+  T --> ED[Inline editor opens]
+  ED --> SV{Save or Cancel}
+  SV -->|Cancel| R
+  SV -->|Save| H[Push EditRecord for undo]
+  H --> RS[Re-translate that one segment]
+  RS --> MG[Merge it into the full translation]
+  MG --> U{Undo?}
+  U -->|Yes| UN[Restore from the last EditRecord] --> R
+  U -->|No| R

@@ -15,3 +15,15 @@ We used Claude (Anthropic) during Sprint 1 to help scaffold the Next.js project,
 - Testing (manual verification against acceptance criteria, on real devices) was done by hand, not by AI
 
 **Why we're noting this here:** the codebase moves faster than a from-scratch first sprint normally would, and we'd rather be upfront about why than have it look unexplained. If your course has a specific AI-use policy for CIS 454, check with the instructor about disclosure format — this file is a starting point, not a substitute for whatever the syllabus requires.
+
+## Sprints 2–12 and final submission
+
+After Sprint 1 we kept using Claude for the rest of the project. It drafted:
+- the per-sprint coding guides, including the full files for each story;
+- the unit tests for FileUpload, ObjectDescription, ClipboardPaste and LiveAnnouncer;
+- the `ImageInput` class hierarchy (abstract class and three subclasses) and its tests;
+- the dark theme, landing page and navigation changes (PR #45) and the Gemini model fix;
+- the translated-image feature, drag-and-drop, the natural-voice route, the diagrams pages and the CIS 454 versions of our diagrams;
+- the first draft of the final report and the presentation notes.
+
+What the team did: the product decisions, the sprint planning and the Jira work were ours. Each member ran the tests, read the code credited to them, tested it in the app, and committed it from their own account after review. The decision to add the `ImageInput` classes came from comparing our code with the CIS 453 CRC cards. The hours, sprint data and screenshots in the report are from our own Jira and GitHub.

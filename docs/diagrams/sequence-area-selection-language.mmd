@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor User
+  participant Page as Translate page
+  participant TS as /api/translate
+  participant TI as TranslatedImage
+  participant R as ImageTextReplacer
+  participant C as Canvas
+  Note over User,C: Area selection (UC-005) was not built. This is the image-language flow that replaced it.
+  Page->>TS: paragraphs from Vision (with the rest)
+  TS-->>Page: one translation per paragraph, detected source language
+  Page-->>User: Detected: JA → EN
+  Page->>TI: file, regions, translations
+  TI->>R: replaceTextInImage(img, regions, translations)
+  loop each paragraph
+    R->>C: erase the character pixels
+    R->>C: fill: background colour or from the edges
+    R->>C: find the speech bubble, fit the text
+    R->>C: draw the translation (colour, angle)
+  end
+  R-->>TI: canvas
+  TI-->>User: translated photo beside the original, Download

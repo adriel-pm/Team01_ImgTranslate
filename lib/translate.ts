@@ -1,15 +1,17 @@
-import type { OCRResult, TranslationResult } from "@/lib/types";
+import type { OCRResultWithRegions, TranslationResultWithRegions } from "@/lib/textRegions";
 
 export async function translateOcrResult(
-  ocrResult: OCRResult,
+  ocrResult: OCRResultWithRegions,
   targetLanguage: string,
-): Promise<TranslationResult> {
+): Promise<TranslationResultWithRegions> {
   const response = await fetch("/api/translate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       text: ocrResult.rawText,
       blocks: ocrResult.blocks,
+      // paragraph texts, so the text inside the image can be replaced too
+      regions: (ocrResult.regions ?? []).map((r) => ({ text: r.text })),
       targetLanguage,
       sourceLanguage: ocrResult.detectedLanguage ?? undefined,
     }),

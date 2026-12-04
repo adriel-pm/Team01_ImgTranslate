@@ -1,0 +1,25 @@
+flowchart LR
+  K["<b>Status</b><br/>green = built · yellow = partly · grey dashed = not built"]:::key
+  UC5["UC-005<br/>Select area for translation"]:::uc --> R12["REQ001 / REQ002<br/>Capture and detection"]:::req
+  UC6["UC-006<br/>Detect and switch language"]:::uc --> R6["REQ006<br/>Language detection"]:::req
+  R12 --> M01["SYS-M01 Selection overlay"]:::notbuilt
+  R12 --> M03["SYS-M03 50 x 50 px minimum"]:::notbuilt
+  R12 --> M04["SYS-M04 Crop to the selection"]:::notbuilt
+  R6 --> DET["Detect the source language"]:::done
+  R6 --> M06["SYS-M06 0.85 confidence threshold"]:::notbuilt
+  R6 --> M07["SYS-M07 Auto-switch language"]:::partial
+  R6 --> M08["SYS-M08 Switch-or-Keep dialog"]:::notbuilt
+  M01 --> A1["AreaSelector (backlog)"]:::notbuilt
+  M03 --> A1
+  M04 --> A1
+  DET --> L1["Vision locale + Translation detectedSourceLanguage,<br/>shown as Detected: JA → EN"]:::done
+  M06 --> L2["LanguageDetector, LanguageResult (backlog)"]:::notbuilt
+  M07 --> L3["UserPreferences.autoSwitchEnabled stored,<br/>not used yet"]:::partial
+  M08 --> L2
+  R12 --> NEW["Built instead: whole-image text replacement<br/>lib/textRegions.ts, lib/imageTextReplacer.ts"]:::done
+  classDef uc fill:#E3ECFF,stroke:#2F55C8,color:#11161F
+  classDef req fill:#F4F6FA,stroke:#4A5263,color:#11161F
+  classDef done fill:#DDF5E3,stroke:#2E8B57,color:#11161F
+  classDef partial fill:#FFF4CC,stroke:#C9A400,color:#11161F
+  classDef notbuilt fill:#EEEEEE,stroke:#999999,color:#555555,stroke-dasharray:4 3
+  classDef key fill:#FFFFFF,stroke:#FFFFFF,color:#11161F

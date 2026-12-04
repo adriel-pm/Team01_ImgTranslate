@@ -1,0 +1,26 @@
+sequenceDiagram
+  actor User
+  participant Page as Translate page
+  participant TS as /api/translate
+  participant GT as Google Translation
+  participant Tap as TapToCorrect
+  participant Ed as InlineEditor
+  participant CM as CorrectionManager
+  Page->>TS: full text + words + paragraphs, target
+  TS->>GT: batches of up to 100 strings
+  GT-->>TS: translations in the same order
+  TS-->>Page: TranslationResult (segments) + paragraph translations
+  Page-->>User: side by side text and the translated photo
+  User->>Tap: tap or Enter on a word
+  Tap->>Page: onSelectBlock(block)
+  Page->>Ed: open with the word
+  User->>Ed: fix the word, Save
+  Ed->>Page: onSave(blockIndex, newText)
+  Page->>Page: push EditRecord (for Undo)
+  Page->>CM: retranslateSegment(result, blockIndex, newText)
+  CM->>TS: POST that one segment
+  TS->>GT: one string
+  GT-->>TS: translated segment
+  TS-->>CM: SegmentResult
+  CM-->>Page: merged TranslationResult
+  Page-->>User: refreshed translation, "Correction saved"

@@ -1,0 +1,28 @@
+sequenceDiagram
+  actor User
+  participant Input as ImageInput subclass
+  participant Page as Translate page
+  participant Store as Firebase Storage
+  participant OCR as /api/ocr
+  participant Vision as Google Cloud Vision
+  participant Scene as /api/identify
+  participant Gemini
+  User->>Input: choose, capture or paste an image
+  Input->>Input: accept(file): type and size check
+  Input-->>Page: onImageSelected(file)
+  Page->>Store: uploadImage(file, uid)
+  Store-->>Page: download URL
+  User->>Page: Extract (button or Space)
+  par Auto mode runs both
+    Page->>OCR: POST imageUrl
+    OCR->>OCR: check the URL is our bucket
+    OCR->>Vision: TEXT_DETECTION
+    Vision-->>OCR: words, paragraphs, boxes, locale
+    OCR-->>Page: OCRResult + blocks + regions
+  and
+    Page->>Scene: POST imageUrl, language
+    Scene->>Gemini: image bytes + prompt
+    Gemini-->>Scene: description
+    Scene-->>Page: SceneDescription
+  end
+  Page-->>User: boxes on the photo, scene description, "Results ready" for screen readers

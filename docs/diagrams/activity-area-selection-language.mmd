@@ -1,0 +1,21 @@
+flowchart TB
+  N["Area selection (UC-005) was not built.<br/>This shows what the app does instead with language<br/>and with the text inside the image."]:::note
+  S((Start)) --> DL[Vision reports the source language<br/>Translation confirms it]
+  DL --> SH[Show Detected: source → target]
+  SH --> RG[For each paragraph: speech bubble or sign line]
+  RG --> ER[Erase only the pixels under its characters]
+  ER --> FL{Background flat?}
+  FL -->|Yes| SF[Fill with the exact background colour]
+  FL -->|No| IP[Fill from the edges inwards]
+  SF --> BB[Find the speech bubble around it]
+  IP --> OB[Use the original text box]
+  BB --> V{Was the original<br/>vertical Japanese?}
+  OB --> V
+  V -->|Yes| HZ[Write horizontally<br/>or sideways on a narrow sign]
+  V -->|No| AN[Write at the original angle]
+  HZ --> FT[Largest size that fits,<br/>never larger than the original,<br/>in the original colour]
+  AN --> FT
+  FT --> MORE{More paragraphs?}
+  MORE -->|Yes| RG
+  MORE -->|No| OUT[Show next to the original,<br/>Download or Open full size] --> E((End))
+  classDef note fill:#FFF4CC,stroke:#C9A400,color:#11161F

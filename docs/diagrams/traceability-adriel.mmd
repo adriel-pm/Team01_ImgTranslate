@@ -1,0 +1,24 @@
+flowchart LR
+  K["<b>Status</b><br/>green = built · yellow = partly · grey dashed = not built"]:::key
+  UC1["UC-001<br/>Capture / upload image"]:::uc --> R1["REQ001<br/>Image capture"]:::req
+  UC2["UC-002<br/>Extract text via OCR"]:::uc --> R2["REQ002<br/>Text detection"]:::req
+  R1 --> A01["SYS-A01 Accept image by camera,<br/>upload or clipboard"]:::done
+  R1 --> A02["SYS-A02 Validate format and size"]:::done
+  R1 --> PRE["Preprocess: contrast, rotation, noise"]:::notbuilt
+  R2 --> A05["SYS-A05 Tesseract fallback when offline"]:::notbuilt
+  R2 --> A06["SYS-A06 Parse text blocks<br/>with bounding boxes"]:::done
+  R2 --> LOW["Flag low-confidence words"]:::done
+  R2 --> NO["No text found: show tips"]:::partial
+  A01 --> C1["ImageInput: abstract class + File / Camera /<br/>ClipboardImageInput, ImageDropZone, ImageInputTabs"]:::done
+  A02 --> C1
+  PRE --> C2["ImagePreprocessor<br/>(Vision handles photos well without it)"]:::notbuilt
+  A05 --> C3["OCREngine offline path"]:::notbuilt
+  A06 --> C4["OCREngine: app/api/ocr/route.ts, lib/ocr.ts<br/>OCRResult, TextBlock, BoundingBox, TextRegion"]:::done
+  LOW --> C5["BoundingBoxOverlay: red under 0.6"]:::done
+  NO --> C6["Empty-result message (no photo tips)"]:::partial
+  classDef uc fill:#E3ECFF,stroke:#2F55C8,color:#11161F
+  classDef req fill:#F4F6FA,stroke:#4A5263,color:#11161F
+  classDef done fill:#DDF5E3,stroke:#2E8B57,color:#11161F
+  classDef partial fill:#FFF4CC,stroke:#C9A400,color:#11161F
+  classDef notbuilt fill:#EEEEEE,stroke:#999999,color:#555555,stroke-dasharray:4 3
+  classDef key fill:#FFFFFF,stroke:#FFFFFF,color:#11161F

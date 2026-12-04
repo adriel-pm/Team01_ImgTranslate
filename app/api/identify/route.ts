@@ -6,6 +6,20 @@ import { NextRequest, NextResponse } from "next/server";
  * server-side, and send them inline as base64. The key never reaches the
  * browser either way.
  */
+
+// Which Gemini model to call. Google retires model versions (the
+// gemini-1.5-flash we started with is gone), so the name lives in an env
+// variable that can be changed in Vercel without a code change.
+// "gemini-flash-latest" is Google's alias for the newest Flash model.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+
+// Shape of the part of Gemini's response we read. Newer models can return
+// "thought" parts before the answer, so we skip those and keep the text.
+interface GeminiPart {
+  text?: string;
+  thought?: boolean;
+}
+
 export async function POST(request: NextRequest) {
   const { imageUrl, targetLanguage } = await request.json();
 
@@ -33,7 +47,7 @@ export async function POST(request: NextRequest) {
     const prompt = `Describe this scene in ${targetLanguage || "English"} in two to three conversational sentences, the way you'd describe it out loud to someone who can't see it. Be specific and concrete, not generic.`;
 
     const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -48,6 +62,9 @@ export async function POST(request: NextRequest) {
     );
 
     if (!geminiResponse.ok) {
+      // Logged on the server only (Vercel → Logs), so a wrong model name or
+      // a quota problem is visible to us without showing details to users.
+      console.error("[identify] Gemini returned", geminiResponse.status, "for model", GEMINI_MODEL);
       if (geminiResponse.status === 429) {
         return NextResponse.json({ error: "Too many requests right now. Wait a moment and try again." }, { status: 429 });
       }
@@ -55,7 +72,12 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await geminiResponse.json();
-    const description = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    const parts: GeminiPart[] = data.candidates?.[0]?.content?.parts ?? [];
+    const description = parts
+      .filter((part) => part.text && !part.thought)
+      .map((part) => part.text)
+      .join(" ")
+      .trim();
 
     if (!description) {
       return NextResponse.json({ error: "Couldn't describe this image. Try a different photo." }, { status: 502 });
