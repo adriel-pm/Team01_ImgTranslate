@@ -1,0 +1,27 @@
+flowchart LR
+  K["<b>Status</b><br/>green = built · yellow = partly · grey dashed = not built"]:::key
+  UC3["UC-003<br/>Translate text"]:::uc --> R3["REQ003<br/>Text translation"]:::req
+  UC4["UC-004<br/>Correct OCR text"]:::uc --> R4["REQ004<br/>Interactive correction"]:::req
+  UC4 --> R5["REQ005<br/>Display original and translated"]:::req
+  R3 --> T1["Translate text, validate the language pair<br/>(same language skips the call)"]:::done
+  R3 --> T2["API down: keep the extracted text, show a retry message"]:::done
+  R5 --> C03["SYS-C03 Original and translation side by side"]:::done
+  R4 --> C04["SYS-C04 Tap a word on the image"]:::done
+  R4 --> C05["SYS-C05 Inline editor"]:::done
+  R4 --> C06["SYS-C06 Re-translate only that segment"]:::done
+  R4 --> C07["SYS-C07 Merge the segment back"]:::done
+  R4 --> UN["Undo the last correction"]:::done
+  T1 --> X1["TranslationService: app/api/translate/route.ts,<br/>lib/translate.ts (batches of 100)"]:::done
+  T2 --> X1
+  C03 --> X2["TranslationResult.tsx, plus the translated photo<br/>(TranslatedImage)"]:::done
+  C04 --> X3["TapToCorrect: SVG targets, keyboard too"]:::done
+  C05 --> X4["InlineEditor"]:::done
+  C06 --> X5["CorrectionManager: lib/correction.ts"]:::done
+  C07 --> X5
+  UN --> X6["UndoButton + EditRecord history"]:::done
+  classDef uc fill:#E3ECFF,stroke:#2F55C8,color:#11161F
+  classDef req fill:#F4F6FA,stroke:#4A5263,color:#11161F
+  classDef done fill:#DDF5E3,stroke:#2E8B57,color:#11161F
+  classDef partial fill:#FFF4CC,stroke:#C9A400,color:#11161F
+  classDef notbuilt fill:#EEEEEE,stroke:#999999,color:#555555,stroke-dasharray:4 3
+  classDef key fill:#FFFFFF,stroke:#FFFFFF,color:#11161F

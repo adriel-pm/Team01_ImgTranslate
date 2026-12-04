@@ -1,6 +1,6 @@
-import type { OCRResult } from "@/lib/types";
+import type { OCRResultWithRegions } from "@/lib/textRegions";
 
-export async function extractText(imageUrl: string): Promise<OCRResult> {
+export async function extractText(imageUrl: string): Promise<OCRResultWithRegions> {
   const response = await fetch("/api/ocr", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

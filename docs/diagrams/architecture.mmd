@@ -1,0 +1,24 @@
+flowchart TB
+  V["<b>View: components/</b> (CIS 453 boundary classes)<br/>ImageInputTabs · ImageDropZone · FileUpload · CameraCapture · ClipboardPaste<br/>OCRResult · BoundingBoxOverlay · TranslationResult · TranslatedImage · ObjectDescription<br/>TapToCorrect · InlineEditor · UndoButton · SpeakButton · LiveAnnouncer"]
+  VM["<b>ViewModel: hooks/ + translate page state</b><br/>useAuth · useVoice · useAutoDeleteImages · editHistory: EditRecord[]"]
+  M1["<b>Model: lib/</b> (control)<br/>ImageInput + 3 subclasses · ocr · translate · identify<br/>correction · textRegions · imageTextReplacer · speech"]
+  M3["<b>Model: lib/</b> (data)<br/>auth · firestore · storage"]
+  T["<b>Entity: lib/types.ts</b><br/>OCRResult · TextBlock · BoundingBox · TranslationResult<br/>SegmentResult · EditRecord · UserPreferences"]
+  R1["POST /api/ocr"]
+  R2["POST /api/translate"]
+  R3["POST /api/identify"]
+  R4["POST /api/speak"]
+  GV["Google Cloud Vision"]
+  GT["Google Cloud Translation"]
+  GM["Gemini"]
+  TT["Google Cloud Text-to-Speech<br/>(browser voice as fallback)"]
+  FB["Firebase<br/>Auth · Firestore · Storage"]
+  V --> VM
+  VM --> M1 & M3
+  M1 -.uses.-> T
+  M1 --> R1 & R2 & R3 & R4
+  R1 --> GV
+  R2 --> GT
+  R3 --> GM
+  R4 --> TT
+  M3 --> FB

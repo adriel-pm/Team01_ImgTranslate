@@ -1,134 +1,168 @@
 # ImgTranslate
 
-**Point a camera at text you can't read.** ImgTranslate extracts it, translates it, describes the surrounding scene, and reads all of it aloud — designed from the ground up as an accessibility tool for blind and low-vision users, not a translator with accessibility added on afterward.
+**Read anything you can point a camera at.** ImgTranslate pulls the text out of a photo, translates it, describes the rest of the scene, and reads all of it aloud. It was designed from the start for blind and low-vision users, not as a translator with accessibility added at the end.
+
+**Live app:** https://team01-img-translate.vercel.app (choose "Continue as guest" to try it without an account)
 
 ![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue?logo=typescript)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Storage-orange?logo=firebase)
-![Status](https://img.shields.io/badge/status-in%20active%20development-yellow)
+![Status](https://img.shields.io/badge/status-course%20release%20complete-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
 
-## Table of Contents
-- [Overview](#overview)
+## Contents
+- [What it does](#what-it-does)
 - [Screenshots](#screenshots)
-- [Current Status](#current-status)
-- [Why This Project Exists](#why-this-project-exists)
-- [Tech Stack](#tech-stack)
+- [Status](#status)
+- [Why this project exists](#why-this-project-exists)
+- [Tech stack](#tech-stack)
 - [Architecture](#architecture)
-- [Academic Context](#academic-context)
-- [Engineering Process](#engineering-process)
+- [Academic context](#academic-context)
+- [Engineering process](#engineering-process)
 - [Team](#team)
-- [Getting Started](#getting-started)
-- [Project Structure](#project-structure)
-- [Development Notes](#development-notes)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [AI use](#ai-use)
 - [License](#license)
 
-## Overview
+## What it does
 
-ImgTranslate is a full-stack web application that lets a user photograph any image containing text — a sign, a menu, a label — and get back extracted text, a translation into their chosen language, a plain-language description of the surrounding scene, and all of it read aloud. It's being built across two semesters at Syracuse University: a formal software-design phase (CIS 453) followed by an Agile implementation phase (CIS 454).
+1. **Give it an image** by camera, file upload, or pasting a screenshot. Every input method goes through the same checks: it must be an image, and under 10 MB.
+2. **Auto mode** runs two things at once: Google Cloud Vision finds every word and where it is on the photo, and Gemini describes the scene. If one fails, the other result still shows. Text-only and objects-only modes are one toggle away.
+3. **Translation** into the language you pick (English by default), shown side by side with the original.
+4. **Read aloud** in the right voice for the language, using the browser's own speech engine.
+5. **Tap-to-correct:** OCR makes mistakes. Tap a misread word on the photo, fix it, and only that one segment is re-translated. Undo puts it back.
+6. **Translated image:** next to the original photo, a copy with the original text erased and the translation written in its place (each speech bubble or sign line, in the original colour and size). Download it or open it full size.
+
+You can also drag an image file onto the page. Read-aloud uses natural Google voices, with the browser's voice as a fallback.
+
+Keyboard: **Space** extracts, **R** reads the result again, **Escape** stops speech. Screen readers hear each change ("Processing image", "Results ready") through a live region.
 
 ## Screenshots
 
-| Login | Landing |
+| Landing | Translate: original and translated image |
 |---|---|
-| ![Login](docs/screenshots/login.png) | ![Landing](docs/screenshots/landing.png) |
+| ![Landing](docs/screenshots/landing.png) | ![Translate results](docs/screenshots/translate.png) |
 
-| Authenticated Home | History |
+| Tap-to-correct | Settings (voice-first mode) |
 |---|---|
-| ![Home](docs/screenshots/home.png) | ![History](docs/screenshots/history.png) |
+| ![Tap-to-correct](docs/screenshots/correct.png) | ![Settings](docs/screenshots/settings.png) |
 
-| Settings |
-|---|
-| ![Settings](docs/screenshots/settings.png) |
+## Status
 
-## Current Status
-
-This project is in active development as part of an ongoing course. The table below is accurate as of the most recent sprint — not aspirational.
+Course release, December 2026. This table is what is on `main`, not what is planned.
 
 | Feature | Status |
 |---|---|
-| Authentication (email/password, Google, guest) | ✅ Done |
-| Protected routes, Firestore user profiles, security rules | ✅ Done |
-| Shared UI component library | ✅ Done |
-| Password reset | ✅ Done |
-| History / Settings pages (skeleton) | ✅ Done |
-| Image input (file upload, camera, clipboard paste) | 🔄 In progress |
-| OCR (Google Cloud Vision) | ⏳ Planned |
-| Translation (Google Cloud Translation) | ⏳ Planned |
-| Scene description (Gemini) | ⏳ Planned |
-| Text-to-speech / voice-first accessibility mode | ⏳ Planned |
-| Tap-to-correct OCR segments | ⏳ Planned |
-| Area selection & language auto-detection | ⏳ Planned |
-| PWA / offline support | ⏳ Planned |
+| Sign-in: email and password, Google, guest; password reset; protected pages | Done |
+| Firestore user profiles and security rules | Done |
+| Image input: upload, camera (with fallback), clipboard paste, shared validation | Done |
+| Image storage in Firebase, auto-delete after 7 days by default | Done |
+| OCR with word bounding boxes and low-confidence flags (Google Cloud Vision) | Done |
+| Scene description (Gemini), Auto / Text only / Objects only modes | Done |
+| Translation with language picker (Google Cloud Translation) | Done |
+| Read aloud, voice-first mode, keyboard shortcuts, live announcements | Done |
+| Tap-to-correct with single-segment re-translation and undo | Done |
+| Translated copy of the image (text erased and replaced) | Done |
+| Drag-and-drop input, natural voices | Done |
+| Unit, component and accessibility tests in CI | Done |
+| Area selection and language auto-detection | Not built (backlog) |
+| Saved translation history | Not built (the History page is a placeholder) |
+| Installable / offline (PWA) | Not built (backlog) |
 
-## Why This Project Exists
+Known limitation: if a corrected word appears more than once in the text, only its first occurrence is replaced in the full text.
 
-Most translation apps treat accessibility as an afterthought. ImgTranslate's voice-first mode — full text-to-speech, a stripped-down high-contrast interface, and complete keyboard navigation — is a first-class design target from the project's original requirements, not a feature bolted on at the end. The scene-description feature exists specifically to give a blind or low-vision user context a sighted user would get for free just by looking at an image.
+## Why this project exists
 
-## Tech Stack
+Most translation apps treat accessibility as an afterthought. ImgTranslate's voice-first mode (read-aloud for every result, a simplified interface, full keyboard control) was a requirement from the original CIS 453 design. The scene description exists to give a blind or low-vision user the context a sighted user gets for free by looking.
 
-- **Frontend:** Next.js 14 (App Router), TypeScript (strict mode), Tailwind CSS
-- **Backend:** Firebase (Authentication, Firestore, Storage)
-- **Planned integrations:** Google Cloud Vision (OCR), Google Cloud Translation, Gemini (scene description), Web Speech API (TTS)
-- **Deployment:** Vercel, CI/CD via GitHub Actions
-- **Project management:** Jira (Scrum)
+## Tech stack
+
+- **Frontend:** Next.js 14 (App Router), TypeScript (strict), Tailwind CSS
+- **Backend:** Firebase Authentication, Firestore, Storage; Next.js API routes for every Google call
+- **APIs:** Google Cloud Vision (OCR), Google Cloud Translation, Gemini (scene description), Web Speech API (read-aloud)
+- **Testing:** Vitest, React Testing Library, axe-core
+- **Deployment:** Vercel; GitHub Actions CI
+- **Project management:** Jira (Scrum), 12 one-week sprints
 
 ## Architecture
 
-The codebase follows an MVVM-inspired separation:
-lib/ → Model: Firebase calls, business logic, types. No JSX.
-hooks/ → ViewModel: reactive state, calls lib/ only.
-components/ → View: JSX only. Never calls Firebase directly.
-app/ → Routes (Next.js App Router).
+The code follows the MVVM split from the CIS 453 class diagram:
 
-This split is enforced by convention and checked in code review: `lib/` never imports React, and `components/` never imports from `firebase/*` directly.
+```
+lib/         Model: types, Firebase calls, business logic. No JSX.
+hooks/       ViewModel: React state that calls lib/.
+components/  View: JSX only. Never calls Firebase or Google directly.
+app/         Routes. app/(authed)/ holds every signed-in page; app/api/ holds the server routes.
+```
 
-## Academic Context
+The browser never sees a Google API key. It calls our own routes (`/api/ocr`, `/api/translate`, `/api/identify`), and only the server holds the keys. The OCR route only accepts images from our own Firebase Storage bucket.
 
-ImgTranslate is a two-semester project at Syracuse University (Team TM01):
+The `ImageInput` class from the CIS 453 design is an abstract class in `lib/imageInput.ts`, with one subclass per input method (`FileImageInput`, `CameraImageInput`, `ClipboardImageInput`). They share one validation path.
 
-- **CIS 453 — Software Engineering I (Spring 2026):** Formal software design phase. Produced use case diagrams, activity diagrams, CRC cards, and UML class/sequence diagrams in Visual Paradigm, along with full requirements traceability from user requirements through system requirements to implementing classes.
-- **CIS 454 — Software Engineering II (Fall 2026, in progress):** Agile implementation phase. The CIS 453 design is being built out across a 12-sprint, one-week-per-sprint release plan, managed in Jira using Scrum.
+## Design diagrams
 
-## Engineering Process
+Every CIS 453 design diagram next to its CIS 454 as-built version: **https://team01-img-translate.vercel.app/diagrams**. The CIS 454 versions are drawn from Mermaid sources in `docs/diagrams/`, so they can be edited as text and re-rendered with `npx @mermaid-js/mermaid-cli -i file.mmd -o file.png -c cfg.json -b white -s 2`.
 
-- **Agile/Scrum:** One-week sprints tracked in Jira, with sprint planning, daily async standups, and retrospectives every sprint.
-- **CI/CD:** Every pull request is gated on automated TypeScript type-checking, linting, and a full production build via GitHub Actions, with Vercel preview deploys on every PR.
-- **Parallel-first development:** Rather than a sequential workflow where teammates block on each other's unfinished work, features are split into isolated files owned by a single person, with lightweight placeholder ("stub") components used wherever one person's work depends on a piece a teammate hasn't finished yet — allowing simultaneous development with zero merge conflicts.
+## Academic context
+
+A two-semester project at Syracuse University, Team TM01:
+
+- **CIS 453, Software Engineering I (Spring 2026):** requirements and design. Use cases, activity diagrams, CRC cards, class and sequence diagrams in Visual Paradigm, and traceability from user requirements to classes.
+- **CIS 454, Software Engineering II (Fall 2026):** the design built in 12 one-week Scrum sprints, tracked in Jira.
+
+## Engineering process
+
+- **Scrum:** one-week sprints in Jira, with a rotating Scrum Master and a sprint report each sprint.
+- **CI:** every pull request must pass type-checking, linting, tests and a production build before it can merge. Vercel builds a preview for every pull request.
+- **Kickoff pattern:** each sprint starts with one shared pull request that adds the types, the service and empty placeholder components. Then each person replaces one placeholder, so four people work in parallel without editing the same file.
 
 ## Team
 
-- **Adriel Pacheco** — Team Lead
-- **Chad Saunders**
-- **Mark Vu**
-- **Andy Kocak**
+- **Adriel Pacheco:** team lead, architecture, tap-to-correct
+- **Chad Saunders:** file upload, OCR and scene description displays
+- **Mark Vu:** camera capture, OCR bounding boxes, text-to-speech, tests
+- **Andy Kocak:** guest sign-in, clipboard paste, the translate page pipeline, keyboard shortcuts
 
-## Getting Started
+## Getting started
 
 ```bash
-git clone https://github.com/<org-or-user>/imgtranslate.git
-cd imgtranslate
+git clone https://github.com/adriel-pm/Team01_ImgTranslate.git
+cd Team01_ImgTranslate
 npm install
-cp .env.example .env.local   # fill in Firebase config — see .env.example for required keys
+cp .env.example .env.local   # fill in the Firebase config and the two server keys
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open http://localhost:3000.
 
-## Project Structure
-app/ # Next.js routes
-components/ # View layer — UI, auth forms, layout
-hooks/ # ViewModel layer — React state hooks
-lib/ # Model layer — Firebase, business logic, types
-docs/ # Setup guides, coding conventions, screenshots
-artifacts/ # Per-sprint evidence (screenshots, demo recordings) for course grading
+| Command | What it does |
+|---|---|
+| `npm run typecheck` | TypeScript, strict |
+| `npm run lint` | ESLint |
+| `npm run test` | Vitest |
+| `npm run build` | Production build |
 
-## Development Notes
+Server-only variables: `GOOGLE_CLOUD_API_KEY` (Vision, Translation and Text-to-Speech), `GEMINI_API_KEY`, and optionally `GEMINI_MODEL` (defaults to `gemini-flash-latest`). Never give them a `NEXT_PUBLIC_` prefix.
 
-Parts of this project's planning, documentation, and initial scaffolding were developed with AI assistance (Claude). All architectural decisions, code review, testing, and final implementation are the team's own work.
+## Project structure
+
+```
+app/          Routes and server API routes
+components/   View layer: input, output, correction, accessibility, layout, ui
+hooks/        ViewModel layer
+lib/          Model layer: types, services, the ImageInput classes
+test/         Test setup and the accessibility test
+docs/         Component notes, setup notes, screenshots
+artifacts/    Per-sprint evidence for course grading
+```
+
+## AI use
+
+We used Claude (Anthropic) throughout the project to draft code, tests and documentation. Every member reviewed, ran and committed the code credited to them. See [AI_USAGE.md](AI_USAGE.md) for what AI did and what the team did.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

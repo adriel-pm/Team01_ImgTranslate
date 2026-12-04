@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import type { OCRResult, TextBlock } from "@/lib/types";
+import { regionsFromVision, type OCRResultWithRegions } from "@/lib/textRegions";
+import type { TextBlock } from "@/lib/types";
 
 const VISION_ENDPOINT = "https://vision.googleapis.com/v1/images:annotate";
 
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
 
     // No text found is a valid, non-error result -- not every photo has text in it.
     if (textAnnotations.length === 0) {
-      const empty: OCRResult = { rawText: "", blocks: [], detectedLanguage: null, overallConfidence: 0 };
+      const empty: OCRResultWithRegions = { rawText: "", blocks: [], detectedLanguage: null, overallConfidence: 0, regions: [] };
       return NextResponse.json(empty);
     }
 
@@ -83,7 +84,11 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    const result: OCRResult = {
+    const result: OCRResultWithRegions = {
+      // Paragraph-level regions (speech bubbles, sign lines) for replacing
+      // the text inside the image. Comes from the same Vision response, so
+      // it costs nothing extra.
+      regions: regionsFromVision(annotation?.fullTextAnnotation),
       rawText: full?.description ?? "",
       blocks,
       detectedLanguage: full?.locale ?? null,
