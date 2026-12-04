@@ -25,7 +25,7 @@ import { uploadImage } from "@/lib/storage";
 import { getUserProfile } from "@/lib/firestore";
 import useAuth from "@/hooks/useAuth";
 import useVoice from "@/hooks/useVoice";
-
+import useCorrectedRegionTranslations from "@/hooks/useCorrectedRegionTranslations";
 import type { OCRResultWithRegions } from "@/lib/textRegions";
 import type { EditRecord, SceneDescription, TextBlock, TranslationResult, UserPreferences } from "@/lib/types";
 
@@ -239,6 +239,9 @@ function TranslatePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFile, imageUrl, isExtracting, translationResult, ocrResult, sceneResult]);
 
+  // The translated image's text, kept in step with tap-to-correct and undo.
+  const imageTranslations = useCorrectedRegionTranslations(ocrResult, translationResult, regionTranslations);
+
   // Show the translated copy of the photo once there is something to put in it.
   const showTranslatedImage =
     !!selectedFile && mode !== "objects-only" && regionTranslations.length > 0 && (ocrResult?.regions?.length ?? 0) > 0;
@@ -292,7 +295,7 @@ function TranslatePage() {
                 file={selectedFile}
                 imageUrl={imageUrl}
                 regions={ocrResult?.regions ?? []}
-                translations={regionTranslations}
+                translations={imageTranslations}
                 targetLanguage={translationResult?.targetLanguage ?? targetLanguage}
               />
             </div>

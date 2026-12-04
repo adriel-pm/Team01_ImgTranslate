@@ -3,6 +3,25 @@ import { NextRequest, NextResponse } from "next/server";
 import type { TranslationResultWithRegions } from "@/lib/textRegions";
 import type { SegmentResult, TextBlock } from "@/lib/types";
 
+/**
+ * POST /api/translate: Google Cloud Translation (uses GOOGLE_CLOUD_API_KEY).
+ *
+ * Photos with more than one language. Vision reports a single language
+ * for the whole photo (for example "ja"). If we passed that to Google as the
+ * source, the English parts of a Japanese-and-English photo would be read as
+ * Japanese and come back untranslated. So we never send a source language:
+ * Google detects the language of every paragraph and word on its own, and
+ * every language in the photo ends up in the target language.
+ *
+ * What we send, in one batched request:
+ *   - every word (TextBlock), for tap-to-correct;
+ *   - every paragraph (TextRegion), for the translated image. The side-by-side
+ *     "Translated" panel is the paragraph translations joined together, so the
+ *     panel and the image always say the same thing;
+ *   - the full text only when there are no paragraphs (older callers, and
+ *     single corrections from lib/correction.ts).
+ */
+
 const TRANSLATE_ENDPOINT = "https://translation.googleapis.com/language/translate/v2";
 
 // Google accepts at most 128 strings per request. A manga page or a menu can
@@ -14,29 +33,51 @@ interface GoogleTranslation {
   detectedSourceLanguage?: string;
 }
 
-/** Translates any number of strings, in batches, keeping their order. */
+/** Translates any number of strings, in batches, keeping their order. Returns Google's error message on failure. */
 async function translateAll(
   queries: string[],
   targetLanguage: string,
-  sourceLanguage: string | undefined,
   apiKey: string,
-): Promise<GoogleTranslation[] | null> {
+): Promise<{ translations?: GoogleTranslation[]; error?: string }> {
   const results: GoogleTranslation[] = [];
   for (let start = 0; start < queries.length; start += MAX_STRINGS_PER_REQUEST) {
     const batch = queries.slice(start, start + MAX_STRINGS_PER_REQUEST);
     const response = await fetch(`${TRANSLATE_ENDPOINT}?key=${apiKey}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: batch, target: targetLanguage, source: sourceLanguage || undefined, format: "text" }),
+      // No "source": Google detects each string's language (see the top of this file).
+      body: JSON.stringify({ q: batch, target: targetLanguage, format: "text" }),
     });
     if (!response.ok) {
-      console.error("[translate] Google returned", response.status);
-      return null;
+      const body = await response.json().catch(() => ({}));
+      const message: string = body?.error?.message ?? `HTTP ${response.status}`;
+      // The real reason (key restriction, API disabled, quota) goes to Vercel -> Logs.
+      console.error("[translate] Google returned", response.status, message);
+      return { error: `${response.status}: ${message}` };
     }
     const data = await response.json();
     results.push(...(data.data?.translations ?? []));
   }
-  return results;
+  return { translations: results };
+}
+
+/**
+ * The photo's language(s), for the "Detected: JA + EN → ES" line. Every
+ * language that makes up at least 10% of the text, biggest first.
+ */
+function detectedLanguages(texts: string[], translations: GoogleTranslation[], fallback: string): string {
+  const share = new Map<string, number>();
+  translations.forEach((t, i) => {
+    const lang = t?.detectedSourceLanguage;
+    if (!lang || lang === "und") return;
+    share.set(lang, (share.get(lang) ?? 0) + Math.max(1, texts[i]?.length ?? 0));
+  });
+  const total = Array.from(share.values()).reduce((a, b) => a + b, 0);
+  const languages = Array.from(share.entries())
+    .filter(([, n]) => n / total >= 0.1)
+    .sort((a, b) => b[1] - a[1])
+    .map(([lang]) => lang);
+  return languages.length ? languages.join(" + ") : fallback;
 }
 
 export async function POST(request: NextRequest) {
@@ -48,49 +89,37 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "text and targetLanguage are required" }, { status: 400 });
   }
 
-  // Skip the API call entirely when source and target already match --
-  // there's nothing to translate, and it saves a real API call every time.
-  if (sourceLanguage && sourceLanguage === targetLanguage) {
-    const identity: TranslationResultWithRegions = {
-      originalText: text,
-      translatedText: text,
-      sourceLanguage,
-      targetLanguage,
-      segments: (blocks ?? []).map((b: TextBlock) => ({
-        blockIndex: b.blockIndex,
-        originalText: b.text,
-        translatedText: b.text,
-      })),
-      regionTranslations: regionTexts,
-    };
-    return NextResponse.json(identity);
-  }
-
   const apiKey = process.env.GOOGLE_CLOUD_API_KEY;
   if (!apiKey) {
-    return NextResponse.json({ error: "Server is missing GOOGLE_CLOUD_API_KEY" }, { status: 500 });
+    return NextResponse.json({ error: "Server is missing GOOGLE_CLOUD_API_KEY. Open /status in the app." }, { status: 500 });
   }
 
   try {
-    // Batch the full text plus every individual block into ONE call --
-    // translating each word with its own request would be slow and wasteful.
-    // The API returns translations in the same order as the input array.
+    // Batch everything into ONE call (in batches of 100) -- translating each
+    // word with its own request would be slow and wasteful. The API returns
+    // translations in the same order as the input array.
     const blockTexts: string[] = (blocks ?? []).map((b: TextBlock) => b.text);
-    const queries = [text, ...blockTexts, ...regionTexts];
+    const useRegions = regionTexts.length > 0;
+    const queries = useRegions ? [...regionTexts, ...blockTexts] : [text, ...blockTexts];
 
-    const translations = await translateAll(queries, targetLanguage, sourceLanguage, apiKey);
-    if (translations === null) {
-      return NextResponse.json({ error: "The translation service didn't respond. Try again." }, { status: 502 });
+    const { translations, error } = await translateAll(queries, targetLanguage, apiKey);
+    if (!translations) {
+      return NextResponse.json(
+        { error: `Translation failed (${error}). Open /status in the app to see what to change.` },
+        { status: 502 },
+      );
     }
-
     if (translations.length === 0) {
       return NextResponse.json({ error: "Couldn't translate this text. Try again." }, { status: 502 });
     }
 
-    const [fullTranslation, ...rest] = translations;
-    const blockTranslations = rest.slice(0, blockTexts.length);
-    const regionTranslations = rest.slice(blockTexts.length).map((t, i) => t?.translatedText ?? regionTexts[i]);
-    const detectedSource = fullTranslation.detectedSourceLanguage || sourceLanguage || "unknown";
+    const headCount = useRegions ? regionTexts.length : 1;
+    const head = translations.slice(0, headCount);
+    const blockTranslations = translations.slice(headCount);
+
+    const regionTranslations = useRegions ? head.map((t, i) => t?.translatedText ?? regionTexts[i]) : [];
+    const translatedText = useRegions ? regionTranslations.join("\n") : head[0].translatedText;
+    const detectedSource = detectedLanguages(useRegions ? regionTexts : [text], head, sourceLanguage || "unknown");
 
     const segments: SegmentResult[] = (blocks ?? []).map((b: TextBlock, index: number) => ({
       blockIndex: b.blockIndex,
@@ -100,7 +129,7 @@ export async function POST(request: NextRequest) {
 
     const result: TranslationResultWithRegions = {
       originalText: text,
-      translatedText: fullTranslation.translatedText,
+      translatedText,
       sourceLanguage: detectedSource,
       targetLanguage,
       segments,
