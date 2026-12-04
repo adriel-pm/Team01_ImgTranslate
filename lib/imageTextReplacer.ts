@@ -66,12 +66,18 @@ function grow(box: Box, by: number): Box {
 /**
  * Draws `source` with every region's text replaced by `translations[i]`.
  * Returns a canvas at the image's full resolution.
+ *
+ * `cleanSource` is optional: the same photo repainted by an AI image model
+ * with all text removed (/api/repaint). When given, text on busy backgrounds
+ * is filled from it instead of our soft edge-in fill. Only the pixels under
+ * the text are taken from it, so the rest of the photo stays untouched.
  */
 export function replaceTextInImage(
   source: HTMLImageElement,
   regions: TextRegion[],
   translations: string[],
   fontFamily = "sans-serif",
+  cleanSource?: HTMLImageElement,
 ): HTMLCanvasElement {
   const width = source.naturalWidth;
   const height = source.naturalHeight;
@@ -86,6 +92,20 @@ export function replaceTextInImage(
   const px = image.data;
   const at = (x: number, y: number) => (y * width + x) * 4;
   const rgbAt = (i: number): RGB => [px[i], px[i + 1], px[i + 2]];
+
+  // The AI-cleaned photo, stretched to the original's exact size (image
+  // models sometimes return a slightly different resolution).
+  let clean: Uint8ClampedArray | null = null;
+  if (cleanSource) {
+    const c = document.createElement("canvas");
+    c.width = width;
+    c.height = height;
+    const cctx = c.getContext("2d", { willReadFrequently: true });
+    if (cctx) {
+      cctx.drawImage(cleanSource, 0, 0, width, height);
+      clean = cctx.getImageData(0, 0, width, height).data;
+    }
+  }
 
   // ---- 1. the erase mask: 0 = keep, n = belongs to region n-1 -------------
   const mask = new Int32Array(width * height);
@@ -157,7 +177,20 @@ export function replaceTextInImage(
         }
       }
     } else {
-      inpaint(px, mask, width, height, region.regionIndex + 1, mb);
+      if (clean) {
+        // Busy background and we have the AI repaint: copy its pixels under the text.
+        for (let y = mb.y; y < mb.y + mb.height; y++) {
+          for (let x = mb.x; x < mb.x + mb.width; x++) {
+            if (mask[y * width + x] !== region.regionIndex + 1) continue;
+            const k = at(x, y);
+            px[k] = clean[k];
+            px[k + 1] = clean[k + 1];
+            px[k + 2] = clean[k + 2];
+          }
+        }
+      } else {
+        inpaint(px, mask, width, height, region.regionIndex + 1, mb);
+      }
     }
 
     // The background right where the text was (what the fill produced).
