@@ -290,6 +290,7 @@ function TranslatePage() {
               <p className="-mb-4 mt-6 text-sm font-medium text-muted">Translated</p>
               <TranslatedImage
                 file={selectedFile}
+                imageUrl={imageUrl}
                 regions={ocrResult?.regions ?? []}
                 translations={regionTranslations}
                 targetLanguage={translationResult?.targetLanguage ?? targetLanguage}
