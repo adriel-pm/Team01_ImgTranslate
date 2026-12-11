@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from "react";
 
+import { ClipboardImageInput } from "@/lib/clipboardImageInput";
+
 interface ClipboardPasteProps {
   onImageSelected: (file: File) => void;
 }
+
+// One shared instance is enough: the class holds no state, it only decides
+// whether a pasted file is acceptable and what to say about it.
+const imageInput = new ClipboardImageInput();
 
 function ClipboardPaste({ onImageSelected }: ClipboardPasteProps) {
   const [error, setError] = useState<string | null>(null);
@@ -16,19 +22,20 @@ function ClipboardPaste({ onImageSelected }: ClipboardPasteProps) {
       if (!items) return;
 
       const imageItem = Array.from(items).find((item) => item.type.startsWith("image/"));
-      if (!imageItem) {
-        setError(
-          "No image found on your clipboard. Copy an image, then press Ctrl+V (or Cmd+V) here.",
-        );
+
+      // accept() handles "no image on the clipboard" (nothing found, or the
+      // browser could not turn it into a file) as well as the format and size
+      // rules, using the wording in ClipboardImageInput.
+      const result = imageInput.accept(imageItem?.getAsFile());
+
+      if (!result.ok) {
+        setError(result.message);
         return;
       }
 
-      const file = imageItem.getAsFile();
-      if (file) {
-        setError(null);
-        setStatusMessage("Image pasted from clipboard.");
-        onImageSelected(file);
-      }
+      setError(null);
+      setStatusMessage(result.announcement);
+      onImageSelected(result.file);
     }
 
     document.addEventListener("paste", handlePaste);
