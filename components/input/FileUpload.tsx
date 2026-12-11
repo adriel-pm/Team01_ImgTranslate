@@ -2,15 +2,20 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 
-import { validateImageFile } from "@/lib/image";
+import { FileImageInput } from "@/lib/fileImageInput";
 
 interface FileUploadProps {
   onImageSelected: (file: File) => void;
 }
 
+// One shared instance is enough: the class holds no state, it only decides
+// whether a file is acceptable and what to say about it.
+const imageInput = new FileImageInput();
+
 function FileUpload({ onImageSelected }: FileUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -18,19 +23,23 @@ function FileUpload({ onImageSelected }: FileUploadProps) {
     // Allow the same file to be selected again.
     event.target.value = "";
 
+    // Closing the picker without choosing anything is not an error, so we stay quiet.
     if (!file) return;
 
-    const result = validateImageFile(file);
+    // Validation and wording live in FileImageInput (lib/fileImageInput.ts).
+    const result = imageInput.accept(file);
 
-    if (!result.valid) {
-      setError(result.error ?? "That file couldn't be used.");
+    if (!result.ok) {
+      setError(result.message);
+      setStatusMessage(null);
       return;
     }
 
     setError(null);
+    setStatusMessage(result.announcement);
 
     // The Translate page handles saving the image.
-    onImageSelected(file);
+    onImageSelected(result.file);
   }
 
   return (
@@ -56,6 +65,12 @@ function FileUpload({ onImageSelected }: FileUploadProps) {
           {error}
         </p>
       )}
+
+      {/* Visually hidden: tells screen reader users which file was picked,
+          since nothing on this tab changes once the image goes to the parent. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {statusMessage}
+      </p>
     </div>
   );
 }
