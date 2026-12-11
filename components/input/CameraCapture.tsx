@@ -2,15 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { CameraImageInput } from "@/lib/cameraImageInput";
+
 interface CameraCaptureProps {
   onImageSelected: (file: File) => void;
 }
+
+// One shared instance is enough: the class holds no state, it only decides
+// whether a capture is acceptable and what to say about it.
+const imageInput = new CameraImageInput();
 
 function CameraCapture({ onImageSelected }: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [isActive, setIsActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -63,8 +70,22 @@ function CameraCapture({ onImageSelected }: CameraCaptureProps) {
     canvas.getContext("2d")?.drawImage(video, 0, 0);
 
     canvas.toBlob((blob) => {
-      if (!blob) return;
-      onImageSelected(new File([blob], `capture-${Date.now()}.jpg`, { type: "image/jpeg" }));
+      const file = blob
+        ? new File([blob], `capture-${Date.now()}.jpg`, { type: "image/jpeg" })
+        : null;
+
+      // CameraImageInput (lib/cameraImageInput.ts) rejects a failed or empty
+      // capture and applies the shared format and size rules. On failure the
+      // camera stays on so the user can try again.
+      const result = imageInput.accept(file);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+
+      setError(null);
+      setStatusMessage(result.announcement);
+      onImageSelected(result.file);
       stopCamera();
     }, "image/jpeg");
   }
@@ -109,6 +130,11 @@ function CameraCapture({ onImageSelected }: CameraCaptureProps) {
           {error}
         </p>
       )}
+      {/* Visually hidden: confirms the capture to screen reader users, since
+          the camera view disappears and nothing else on this tab changes. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {statusMessage}
+      </p>
     </div>
   );
 }
